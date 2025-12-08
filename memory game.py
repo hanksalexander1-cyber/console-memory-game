@@ -9,7 +9,7 @@ import datetime
 
 File = "highscores.csv"
 
-def save_score(points_given, player_name):
+def save_score(points_given, player_name, current_score):
     scores = []
     if os.path.exists(File):
         with open(File, "r", newline="") as file:
@@ -20,22 +20,24 @@ def save_score(points_given, player_name):
 
                 place = row[0]
                 try:
-                    score = int(row[1])
+                   score = int(row[1])
                 except ValueError:
-                    continue
+                   continue
                 name = row[2]
 
                 scores.append([score, name])
             scores.append([round(points_given), player_name])
             sorted_list = sorted(scores, key=lambda x: x[0], reverse=True)
             keep_10 = sorted_list[:10]
+            if player_name in keep_10:
+                print(f"Congratulations, your score of {current_score} ranked in the top ten")
             with open(File, "w", newline="") as file:
                 writer = csv.writer(file)
                 place = 1
                 for score, name in keep_10:
                     writer.writerow([place,score,name])
                     place += 1
-            return reader
+            return reader, keep_10
 
 
 def display_score():
@@ -58,7 +60,7 @@ def display_score():
     else:
         print("doesnt exist")
 
-def process_game(length):
+def process_game(length, current_score):
     start = ""
     minimum_rounds = 0
     done = 0
@@ -82,8 +84,7 @@ def process_game(length):
 
             print(guess)
 
-            while msvcrt.kbhit(): 
-                msvcrt.getch()
+            
             
             time.sleep(5)
 
@@ -91,6 +92,8 @@ def process_game(length):
                 os.system('cls')
             else:
                 os.system('clear')
+            while msvcrt.kbhit(): 
+                msvcrt.getch()
         elif start != "p" or "q":
             print("what you entered was not one of the options")
         
@@ -109,29 +112,37 @@ def process_game(length):
             points_given = 0
         else:
             points_given = 10 - total_seconds
-        print(f"you got it right and scored {points_given:.0f} points.")
+        print(f"you got it right and scored {points_given:.0f} points since it took you {total_seconds} seconds.")
         input("Press Enter to advance to the next round. ")
     
     if cleaned_guess != guess:
         print(f"sorry, that is incorrect. The answer was {guess}")
+        print(" ")
+        time.sleep(1.5)
+        if os.name == 'nt':
+            os.system('cls')
+        else:
+            os.system('clear')
         done = 1
         points_given = 0
 
     return points_given, done
 
 def main():
+    keep_10 = []
     guess = ""
     current_score = 0
     length = 5
     player_name = input("please enter your name first: ")
     while True:
-        points_given, done = process_game(length)
-        current_score += points_given                
+        points_given, done = process_game(length, current_score)
+        current_score += points_given
+        length += 1                
 
         if done == 1:
-            save_score(current_score, player_name)
+            save_score(current_score, player_name, current_score)
             break
-    return length, player_name
+    return length, player_name, current_score
 
 
 if __name__ == "__main__":
